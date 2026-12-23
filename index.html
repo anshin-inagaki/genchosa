@@ -56,7 +56,7 @@ label.fld>span{display:block;font-size:12px;color:#5b6675;margin-bottom:3px}
 .zoom{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px}
 .zoom button{width:46px;padding:0;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 #hud{position:absolute;pointer-events:none;background:rgba(31,59,92,.9);color:#fff;font-size:14px;padding:3px 8px;border-radius:6px;white-space:nowrap}
-#drawbar{position:absolute;left:50%;transform:translateX(-50%);top:10px;display:flex;gap:6px;background:#fff;padding:6px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#drawbar,#dimbar{position:absolute;left:50%;transform:translateX(-50%);top:10px;display:flex;gap:6px;background:#fff;padding:6px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 #sheet{position:absolute;right:8px;top:8px;width:340px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:12px}
 .sh-head{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .sh-head b{flex:1;font-size:16px}
@@ -70,7 +70,7 @@ svg.plancss .hit{stroke:transparent!important;fill:none}
 svg.plancss .ln .vis{fill:none;stroke:#1d2430;stroke-linecap:round;stroke-linejoin:round}
 svg.plancss .sel .vis,svg.plancss .sel .opb,svg.plancss .sel .opl{stroke:#ff8f00}
 svg.plancss .opb{fill:#fff;stroke:#1d2430} svg.plancss .opl{fill:none;stroke:#1d2430}
-svg.plancss .opt{fill:#0b57d0}
+svg.plancss .opt{fill:#0b57d0} svg.plancss .optd{fill:#2e7d32}
 svg.plancss .dm line{stroke:#7b1fa2} svg.plancss .dm text{fill:#7b1fa2}
 svg.plancss .sel.dm line{stroke:#ff8f00}
 svg.plancss .tx text{fill:#1d2430} svg.plancss .sel.tx text{fill:#e65100}
@@ -149,7 +149,7 @@ table.spec input{min-height:36px;padding:5px 7px}
   <div class="tabs hidden" id="tabs">
     <button data-tab="plan">図面</button>
     <button data-tab="rooms">部屋仕様</button>
-    <button data-tab="ops">建具・サッシ</button>
+    <button data-tab="ops">サッシ・建具</button>
     <button data-tab="photos">写真</button>
     <button data-tab="info">案件情報・出力</button>
   </div>
@@ -169,7 +169,7 @@ table.spec input{min-height:36px;padding:5px 7px}
   <section class="view hidden" id="view-plan">
     <div class="tb">
       <div class="seg" id="tools">
-        <button data-tool="select">選択</button><button data-tool="line">線</button><button data-tool="room">部屋</button><button data-tool="opening">建具</button><button data-tool="dim">寸法</button><button data-tool="text">文字</button><button data-tool="erase">消去</button>
+        <button data-tool="select">選択</button><button data-tool="line">線</button><button data-tool="room">部屋</button><button data-tool="sash">サッシ</button><button data-tool="door">内部建具</button><button data-tool="dim">寸法</button><button data-tool="text">文字</button><button data-tool="erase">消去</button>
       </div>
       <div class="seg"><button id="btn-undo">↶ 戻す</button><button id="btn-redo">↷ やり直し</button></div>
       <div class="seg"><span class="lb">階</span><select id="floorSel" style="width:auto;min-width:80px"></select></div>
@@ -186,6 +186,7 @@ table.spec input{min-height:36px;padding:5px 7px}
     <div id="planwrap">
       <svg id="plan" class="plancss" xmlns="http://www.w3.org/2000/svg"><g id="world"><g id="gGrid"></g><g id="gItems"></g><g id="gDraft"></g><g id="gTemp"></g></g></svg>
       <div id="hud" class="hidden"></div>
+      <div id="dimbar" class="hidden"><span class="muted" style="align-self:center;padding:0 4px">寸法線を表示する側をタップ（なぞると位置調整）</span><button id="dm-flip">反対側</button><button class="pri" id="dm-ok">確定</button></div>
       <div id="drawbar" class="hidden"><span class="muted" style="align-self:center;padding:0 4px">部屋の角をタップ</span><button id="db-back">1点戻す</button><button id="db-cancel">取消</button><button class="pri" id="db-ok">確定</button></div>
       <div class="zoom"><button id="z-in">＋</button><button id="z-out">－</button><button id="z-fit" style="width:auto;padding:0 10px;font-size:14px">全体</button></div>
       <div id="status"></div>
@@ -201,8 +202,11 @@ table.spec input{min-height:36px;padding:5px 7px}
 
   <!-- 建具 -->
   <section class="view hidden" id="view-ops"><div class="pad">
-    <div class="row" style="margin-bottom:10px"><button id="btn-addop">＋ 建具を追加（図面なし）</button><span class="muted">図面の「建具」ツールで壁上をなぞると自動で追加されます。W・Hは実測値に書き換えてください。</span></div>
-    <div class="card" style="padding:0;overflow:auto"><table class="optable" id="optable"></table></div>
+    <p class="muted" style="margin-top:0">図面の「サッシ」「内部建具」ツールで壁上をなぞると自動で追加されます。W・Hは実測値に書き換えてください。</p>
+    <div class="row" style="margin-bottom:8px"><h3 style="margin:0;font-size:16px">サッシ表（窓・玄関ドアなど外部建具）</h3><button id="btn-addsash">＋ サッシを追加（図面なし）</button></div>
+    <div class="card" style="padding:0;overflow:auto"><table class="optable" id="optable-sash"></table></div>
+    <div class="row" style="margin:18px 0 8px"><h3 style="margin:0;font-size:16px">内部建具表（室内ドア・引戸・襖など）</h3><button id="btn-adddoor">＋ 内部建具を追加（図面なし）</button></div>
+    <div class="card" style="padding:0;overflow:auto"><table class="optable" id="optable-door"></table></div>
   </div></section>
 
   <!-- 写真 -->
@@ -276,12 +280,16 @@ const MAT={
 const COND=['良好','汚れ','傷','剥がれ','浮き','割れ','カビ','雨染み','シミ','腐朽','床鳴り','たわみ','傾き','日焼け','建付け不良','要確認'];
 const ROOM_NAMES=['LDK','リビング','ダイニング','キッチン','和室','洋室','寝室','子供部屋','玄関','ホール','廊下','階段','洗面脱衣室','浴室','トイレ','納戸','WIC','クローゼット','押入','パントリー','書斎','バルコニー','ポーチ'];
 const WIN_KINDS=['引違い窓','掃き出し窓(引違い)','片引き窓','FIX窓','縦すべり出し窓','横すべり出し窓','上げ下げ窓','オーニング窓','ルーバー窓','出窓','天窓'];
-const DOOR_KINDS=['片開き戸','両開き戸','親子ドア','引戸(片引き)','引違い戸','引込戸','折れ戸','襖','障子','玄関ドア','勝手口ドア','収納扉(開き)','収納扉(折れ)','開口のみ'];
-const SWING=['片開き戸','両開き戸','親子ドア','玄関ドア','勝手口ドア','収納扉(開き)'];
+const SASH_KINDS=[...WIN_KINDS,'玄関ドア','勝手口ドア','テラスドア'];
+const DOOR_KINDS=['片開き戸','両開き戸','親子ドア','引戸(片引き)','引違い戸','引込戸','折れ戸','襖','障子','収納扉(開き)','収納扉(折れ)','開口のみ'];
+const SWING=['片開き戸','両開き戸','親子ドア','玄関ドア','勝手口ドア','テラスドア','収納扉(開き)'];
 const FRAMES=['アルミ','アルミ樹脂複合','樹脂','木製','スチール'];
 const GLASS=['単板(透明)','単板(型板)','網入り','複層','Low-E複層','トリプル','なし'];
 const PE_COLORS=['#e53935','#1e88e5','#fdd835','#43a047','#ffffff','#111111'];
-const isDoor=k=>DOOR_KINDS.includes(k);
+const catOf=it=>it.cat||(DOOR_KINDS.includes(it.kind)?'door':'sash');
+const CAT_NAME={sash:'サッシ',door:'内部建具'};
+const SCREENS=['あり','なし','破れ・要交換'];const SHUTTERS=['なし','雨戸','シャッター','電動シャッター','面格子'];
+const DFRAMES=['既存枠','ケーシング枠','三方枠','四方枠','敷居・鴨居','なし'];const DFINS=['化粧シート','突板','塗装','クロス貼り','襖紙','障子紙','ガラス入り'];const HWS=['レバーハンドル','握り玉','引手','錠付き','なし'];
 
 /* ===================== ユーティリティ ===================== */
 const $=(s,r=document)=>r.querySelector(s);
@@ -337,9 +345,9 @@ const db={_d:null,
 
 /* ===================== 状態 ===================== */
 let P=null, photos=[], curFloor=0, curTab='plan', curRoomId=null;
-const ui={tool:'line',snap:true,lineMode:'straight',ortho:true,lineStyle:'wall',penOnly:false,sel:null,opKind:'引違い窓'};
+const ui={tool:'line',snap:true,lineMode:'straight',ortho:true,lineStyle:'wall',penOnly:false,sel:null,kindSash:'引違い窓',kindDoor:'片開き戸'};
 try{Object.assign(ui,JSON.parse(localStorage.getItem('genchosa-ui')||'{}'));}catch(e){}
-ui.sel=null;
+ui.sel=null;if(ui.tool==='opening')ui.tool='sash';
 const saveUi=()=>{try{const {sel,...o}=ui;localStorage.setItem('genchosa-ui',JSON.stringify(o));}catch(e){}};
 const view={tx:40,ty:40,s:0.08};
 let hist=[],fut=[];
@@ -354,7 +362,7 @@ window.addEventListener('pagehide',()=>{if(saveT)flush();});
 function allItems(type){const out=[];P.floors.forEach((f,fi)=>f.items.forEach(it=>{if(it.type===type)out.push({it,f,fi});}));return out;}
 function findRoom(id){for(const f of P.floors){const r=f.items.find(i=>i.id===id&&i.type==='room');if(r)return {it:r,f};}return null;}
 function roomLabel(id){const r=findRoom(id);return r?`${r.f.name} ${r.it.name||'(部屋名なし)'}`:'未設定';}
-function nextCode(kind){const pre=isDoor(kind)?'D':'W';let m=0;allItems('opening').forEach(({it})=>{const mm=/^([A-Z]+)(\d+)$/.exec(it.code||'');if(mm&&mm[1]===pre)m=Math.max(m,+mm[2]);});return pre+(m+1);}
+function nextCode(cat){const pre=cat==='door'?'D':'W';let m=0;allItems('opening').forEach(({it})=>{const mm=/^([A-Z]+)(\d+)$/.exec(it.code||'');if(mm&&mm[1]===pre)m=Math.max(m,+mm[2]);});return pre+(m+1);}
 function newRoom(pts,name=''){return {id:uid(),type:'room',pts,name,ch:'',use:'',note:'',areaManual:'',spec:emptySpec()};}
 
 /* ===================== 画面切替 ===================== */
@@ -423,7 +431,7 @@ function itemsSVG(items,o){
    }else if(it.kind!=='開口のみ'){s+=`<line class="opl" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke-width="${1/k}"/>`;}
    const md=[(a[0]+b[0])/2,(a[1]+b[1])/2];const lp=Q(md,-side*(t+190));
    const lab=`${it.code||''} ${it.w||'?'}×${it.h||'?'}`;
-   s+=`<text class="opt" transform="translate(${lp[0]} ${lp[1]}) rotate(${textAng(u)})"${ts(130)}>${esc(lab)}</text></g>`;L+=s;}
+   s+=`<text class="${catOf(it)==='door'?'optd':'opt'}" transform="translate(${lp[0]} ${lp[1]}) rotate(${textAng(u)})"${ts(130)}>${esc(lab)}</text></g>`;L+=s;}
   else if(it.type==='dim'){if(!it.a||!it.b||dist(it.a,it.b)<1)continue;const {a,b,L:len,u,n}=opGeom(it);const off=Number(it.off)||0;const sg=off>=0?1:-1;
    const A=[a[0]+n[0]*off,a[1]+n[1]*off],B=[b[0]+n[0]*off,b[1]+n[1]*off];const ex=v=>[v[0]+n[0]*sg*100,v[1]+n[1]*sg*100];
    const tv=[(u[0]+n[0])*50,(u[1]+n[1])*50];const sw=` stroke-width="${1/k}"`;const md=[(A[0]+B[0])/2,(A[1]+B[1])/2];const tp=[md[0]+n[0]*sg*110,md[1]+n[1]*sg*110];
@@ -478,12 +486,11 @@ function refreshPlanUI(){if(!P)return;
  $$('#lmSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.lineMode));
  $$('#lsSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.lineStyle));
  $('#btn-ortho').classList.toggle('on',ui.ortho);$('#btn-pen').classList.toggle('on',ui.penOnly);
- $('#opKind').classList.toggle('hidden',ui.tool!=='opening');$('#opKind').value=ui.opKind;
+ const isOp=ui.tool==='sash'||ui.tool==='door';$('#opKind').classList.toggle('hidden',!isOp);if(isOp){const ks=ui.tool==='sash'?SASH_KINDS:DOOR_KINDS;$('#opKind').innerHTML=ks.map(k=>`<option>${k}</option>`).join('');$('#opKind').value=ui.tool==='sash'?ui.kindSash:ui.kindDoor;}
  $('#floorSel').innerHTML=P.floors.map((f,i)=>`<option value="${i}">${esc(f.name)}</option>`).join('')+'<option value="add">＋ 階を追加</option>';$('#floorSel').value=String(curFloor);
  $('#btn-undo').disabled=!hist.length;$('#btn-redo').disabled=!fut.length;}
-$('#opKind').innerHTML=`<optgroup label="窓">${WIN_KINDS.map(k=>`<option>${k}</option>`).join('')}</optgroup><optgroup label="ドア・建具">${DOOR_KINDS.map(k=>`<option>${k}</option>`).join('')}</optgroup>`;
-$('#opKind').onchange=e=>{ui.opKind=e.target.value;saveUi();};
-$('#tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;ui.tool=b.dataset.tool;draft=null;if(ui.tool!=='select'){ui.sel=null;closeSheet();}saveUi();refreshPlanUI();requestRender();};
+$('#opKind').onchange=e=>{if(ui.tool==='sash')ui.kindSash=e.target.value;else ui.kindDoor=e.target.value;saveUi();};
+$('#tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;endDimPlace();ui.tool=b.dataset.tool;draft=null;if(ui.tool!=='select'){ui.sel=null;closeSheet();}saveUi();refreshPlanUI();requestRender();};
 $('#gridSeg').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;P.settings.grid=+b.dataset.g;touch();refreshPlanUI();requestRender();};
 $('#snapSeg').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;ui.snap=b.dataset.v==='1';saveUi();refreshPlanUI();};
 $('#lmSeg').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;ui.lineMode=b.dataset.v;if(ui.tool!=='line'){ui.tool='line';ui.sel=null;closeSheet();}saveUi();refreshPlanUI();requestRender();};
@@ -493,7 +500,7 @@ $('#btn-pen').onclick=()=>{ui.penOnly=!ui.penOnly;saveUi();refreshPlanUI();};
 $('#floorSel').onchange=async e=>{const v=e.target.value;if(v==='add'){await addFloor();}else{curFloor=+v;}hist=[];fut=[];draft=null;ui.sel=null;closeSheet();refreshPlanUI();fitView();};
 async function addFloor(){const n=P.floors.length+1;const name=await uiPrompt('階の名前',n+'F');if(!name){return;}P.floors.push({id:uid(),name,items:[]});curFloor=P.floors.length-1;touch();}
 function snapshot(){hist.push(JSON.stringify(floor().items));if(hist.length>150)hist.shift();fut=[];$('#btn-undo').disabled=false;$('#btn-redo').disabled=true;}
-function afterHist(){closeSheet();draft=null;refreshPlanUI();requestRender();touch();}
+function afterHist(){dimPlace=null;$('#dimbar').classList.add('hidden');closeSheet();draft=null;refreshPlanUI();requestRender();touch();}
 $('#btn-undo').onclick=()=>{if(!hist.length)return;fut.push(JSON.stringify(floor().items));floor().items=JSON.parse(hist.pop());afterHist();};
 $('#btn-redo').onclick=()=>{if(!fut.length)return;hist.push(JSON.stringify(floor().items));floor().items=JSON.parse(fut.pop());afterHist();};
 function addItem(it){it.id=it.id||uid();floor().items.push(it);requestRender();touch();return it;}
@@ -518,6 +525,7 @@ svg.addEventListener('pointerdown',e=>{
  if(pointers.size>2)return;
  const sp=svgPt(e),p=toW(sp);
  if(ui.penOnly&&e.pointerType==='touch'){act={k:'pan',sp,tx:view.tx,ty:view.ty,moved:false};return;}
+ if(dimPlace){const it=byId(dimPlace);if(it){act={k:'dimoff',it,sp};setDimOff(it,p);return;}endDimPlace();}
  const idEl=e.target.closest&&e.target.closest('[data-id]'),hEl=e.target.closest&&e.target.closest('[data-h]');
  switch(ui.tool){
   case 'select':
@@ -529,7 +537,7 @@ svg.addEventListener('pointerdown',e=>{
    act={k:'pan',sp,tx:view.tx,ty:view.ty,moved:false};return;
   case 'line':if(ui.lineMode==='free'){act={k:'free',pts:[p.map(Math.round)]};return;}
   /* fallthrough */
-  case 'opening':case 'dim':act={k:'seg',a:snapPt(p),b:null,sp};return;
+  case 'sash':case 'door':case 'dim':act={k:'seg',a:snapPt(p),b:null,sp};return;
   case 'room':act={k:'room',sp,p0:snapPt(p),rect:false};return;
   case 'text':act={k:'tap',sp,p};return;
  }
@@ -539,6 +547,7 @@ svg.addEventListener('pointermove',e=>{
  if(pinch){movePinch();return;}
  if(!act)return;const sp=svgPt(e),p=toW(sp);const k=view.s;const far=act.sp?Math.hypot(sp[0]-act.sp[0],sp[1]-act.sp[1])>8:true;
  switch(act.k){
+  case 'dimoff':setDimOff(act.it,p);break;
   case 'pan':if(!act.moved&&!far)return;act.moved=true;view.tx=act.tx+sp[0]-act.sp[0];view.ty=act.ty+sp[1]-act.sp[1];requestRender();break;
   case 'move':{if(!act.moved&&!far)return;if(!act.moved){snapshot();act.moved=true;}
    let dx=p[0]-act.p0[0],dy=p[1]-act.p0[1];const g=P.settings.grid;if(ui.snap&&g){dx=Math.round(dx/g)*g;dy=Math.round(dy/g)*g;}else{dx=Math.round(dx);dy=Math.round(dy);}
@@ -559,15 +568,17 @@ function endPointer(e){
  if(pinch){if(pointers.size<2)pinch=null;return;}
  const a=act;act=null;tempSVG('');hud(null);if(!a)return;
  switch(a.k){
+  case 'dimoff':endDimPlace();touch();break;
   case 'pan':if(!a.moved&&a.desel){ui.sel=null;closeSheet();requestRender();}break;
   case 'move':if(!a.moved)openSheet(a.it);else touch();break;
   case 'vtx':if(a.moved)touch();break;
   case 'free':if(a.pts.length>1){snapshot();addItem({type:'line',free:true,style:ui.lineStyle,pts:rdp(a.pts,1.2/view.s).map(p=>p.map(Math.round))});}break;
   case 'seg':{if(!a.b||dist(a.a,a.b)<20)break;snapshot();
    if(ui.tool==='line')addItem({type:'line',pts:[a.a,a.b],style:ui.lineStyle});
-   else if(ui.tool==='opening'){const it={type:'opening',a:a.a,b:a.b,kind:ui.opKind,code:nextCode(ui.opKind),w:String(Math.round(dist(a.a,a.b))),h:'',sill:'',frame:'',glass:'',note:'',flip:false,hinge:false,roomId:''};
+   else if(ui.tool==='sash'||ui.tool==='door'){const cat=ui.tool;const kind=cat==='sash'?ui.kindSash:ui.kindDoor;const it={type:'opening',cat,a:a.a,b:a.b,kind,code:nextCode(cat),w:String(Math.round(dist(a.a,a.b))),h:'',sill:'',frame:'',glass:'',screen:'',shutter:'',finish:'',hw:'',note:'',flip:false,hinge:false,roomId:''};
     it.roomId=guessRoom(floor(),it);addItem(it);ui.sel=it.id;openSheet(it);}
-   else addItem({type:'dim',a:a.a,b:a.b,off:-450,text:''});
+   else{const it={type:'dim',a:a.a,b:a.b,off:-450,text:''};const bb=bbox(floor().items);if(bb){const c=[(bb.x0+bb.x1)/2,(bb.y0+bb.y1)/2];const {n}=opGeom(it);const m=[(a.a[0]+a.b[0])/2,(a.a[1]+a.b[1])/2];it.off=((m[0]-c[0])*n[0]+(m[1]-c[1])*n[1])>=0?450:-450;}
+    addItem(it);startDimPlace(it);}
    break;}
   case 'room':if(a.rect){if(a.b){const p0=a.p0,b=a.b;if(Math.abs(b[0]-p0[0])>=100&&Math.abs(b[1]-p0[1])>=100){snapshot();const it=addItem(newRoom([[p0[0],p0[1]],[b[0],p0[1]],[b[0],b[1]],[p0[0],b[1]]]));ui.sel=it.id;openSheet(it,true);}}}
    else roomTap(a.p0);break;
@@ -576,6 +587,12 @@ function endPointer(e){
  }
 }
 svg.addEventListener('pointerup',endPointer);
+let dimPlace=null;
+function startDimPlace(it){dimPlace=it.id;ui.sel=it.id;$('#dimbar').classList.remove('hidden');requestRender();}
+function endDimPlace(){if(!dimPlace)return;dimPlace=null;$('#dimbar').classList.add('hidden');ui.sel=null;requestRender();}
+function setDimOff(it,p){const {a,n}=opGeom(it);let o=(p[0]-a[0])*n[0]+(p[1]-a[1])*n[1];const g=P.settings.grid;if(ui.snap&&g)o=Math.round(o/(g/2))*(g/2);else o=Math.round(o/10)*10;if(Math.abs(o)<150)o=(o<0?-150:150);it.off=o;requestRender();}
+$('#dm-flip').onclick=()=>{const it=byId(dimPlace);if(it){it.off=-(Number(it.off)||0);requestRender();touch();}};
+$('#dm-ok').onclick=()=>{endDimPlace();touch();};
 async function addTextAt(pt){const t=await uiPrompt('文字を入力（例：CH2400、床下点検口 など）','');if(t){snapshot();addItem({type:'text',p:snapPt(pt),text:t,size:200});}}
 svg.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);act=null;pinch=null;tempSVG('');hud(null);});
 function startPinch(){const [p1,p2]=[...pointers.values()];const r=svg.getBoundingClientRect();pinch={d0:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1,m0:[(p1.x+p2.x)/2-r.left,(p1.y+p2.y)/2-r.top],tx:view.tx,ty:view.ty,s:view.s};}
@@ -599,20 +616,24 @@ function selEl(obj,key,opts,o={}){const e=document.createElement('select');let h
  const cur=obj[key]??'';if(cur!==''&&!flat.includes(cur))h=`<option value="${esc(cur)}">${esc(cur)}</option>`+h;
  e.innerHTML=h;e.value=cur;e.addEventListener('change',()=>{o.pre&&o.pre();obj[key]=e.value;o.upd&&o.upd();touch();});return e;}
 function btn(t,fn,cls){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;return b;}
-const KIND_OPTS=[{group:'窓',items:WIN_KINDS},{group:'ドア・建具',items:DOOR_KINDS}];
+const kindOpts=it=>catOf(it)==='door'?DOOR_KINDS:SASH_KINDS;
 let sheetSnap=false;
 function openSheet(it,focusName){ui.sel=it.id;requestRender();sheetSnap=false;const pre=()=>{if(!sheetSnap){snapshot();sheetSnap=true;}};const upd=()=>requestRender();
- const b=$('#sh-body');b.innerHTML='';$('#sh-title').textContent={room:'部屋',line:'線',opening:'建具・サッシ',dim:'寸法',text:'文字'}[it.type];
+ const b=$('#sh-body');b.innerHTML='';$('#sh-title').textContent={room:'部屋',line:'線',opening:CAT_NAME[catOf(it)],dim:'寸法',text:'文字'}[it.type];
  if(it.type==='room'){const n=fld(b,'部屋名',inp(it,'name',{list:'dl-rooms',pre,upd,ph:'例：洋室1'}));fld(b,'天井高 CH（mm）',inp(it,'ch',{num:1,pre,upd,ph:'例：2400'}));
   const info=document.createElement('div');info.className='muted';info.style.marginBottom='10px';info.textContent='面積：'+fmtArea(roomArea(it));b.appendChild(info);
   b.appendChild(btn('この部屋の仕様を入力 ▶',()=>{curRoomId=it.id;goTab('rooms');},'pri'));if(focusName)setTimeout(()=>n.focus(),50);}
  else if(it.type==='opening'){const row=document.createElement('div');row.className='row';row.style.gap='8px';
-  fld(b,'記号',inp(it,'code',{pre,upd}));fld(b,'種類',selEl(it,'kind',KIND_OPTS,{pre,upd}));
-  const g=document.createElement('div');g.style.display='grid';g.style.gridTemplateColumns='1fr 1fr 1fr';g.style.gap='6px';b.appendChild(g);
-  fld(g,'W 幅(mm)',inp(it,'w',{num:1,pre,upd}));fld(g,'H 高さ(mm)',inp(it,'h',{num:1,pre,upd}));fld(g,'床からの高さ',inp(it,'sill',{num:1,pre,ph:'窓台高'}));
-  fld(b,'枠・材質',inp(it,'frame',{list:'dl-frame',pre}));fld(b,'ガラス',inp(it,'glass',{list:'dl-glass',pre}));
+  const cat=catOf(it);fld(b,'記号',inp(it,'code',{pre,upd}));fld(b,'種類',selEl(it,'kind',kindOpts(it),{pre,upd}));
+  const g=document.createElement('div');g.style.display='grid';g.style.gridTemplateColumns=cat==='sash'?'1fr 1fr 1fr':'1fr 1fr';g.style.gap='6px';b.appendChild(g);
+  fld(g,'W 幅(mm)',inp(it,'w',{num:1,pre,upd}));fld(g,'H 高さ(mm)',inp(it,'h',{num:1,pre,upd}));
+  if(cat==='sash'){fld(g,'床からの高さ',inp(it,'sill',{num:1,pre,ph:'窓台高'}));
+   fld(b,'枠・材質',inp(it,'frame',{list:'dl-frame',pre}));fld(b,'ガラス',inp(it,'glass',{list:'dl-glass',pre}));
+   const g2=document.createElement('div');g2.style.display='grid';g2.style.gridTemplateColumns='1fr 1fr';g2.style.gap='6px';b.appendChild(g2);
+   fld(g2,'網戸',inp(it,'screen',{list:'dl-screen',pre}));fld(g2,'雨戸・シャッター',inp(it,'shutter',{list:'dl-shutter',pre}));}
+  else{fld(b,'枠',inp(it,'frame',{list:'dl-dframe',pre}));fld(b,'扉の仕上げ',inp(it,'finish',{list:'dl-dfin',pre}));fld(b,'把手・金物',inp(it,'hw',{list:'dl-hw',pre}));}
   const rooms=floor().items.filter(i=>i.type==='room');fld(b,'部屋',selEl(it,'roomId',[['','（未設定）'],...rooms.map(r=>[r.id,r.name||'(部屋名なし)'])],{pre}));
-  fld(b,'備考',inp(it,'note',{pre,ph:'結露、建付け不良など'}));
+  fld(b,'備考',inp(it,'note',{pre,ph:cat==='sash'?'結露、建付け不良、鍵不良など':'建付け不良、傷、戸当たりなど'}));
   const r2=document.createElement('div');r2.className='row';r2.append(btn('開く向き反転',()=>{pre();it.flip=!it.flip;upd();touch();}),btn('吊元反転',()=>{pre();it.hinge=!it.hinge;upd();touch();}),btn('Wを図面の長さに',()=>{pre();it.w=String(Math.round(dist(it.a,it.b)));openSheet(it);touch();}));b.appendChild(r2);}
  else if(it.type==='line'){fld(b,'線種',selEl(it,'style',[['wall','壁(太線)'],['thin','細線'],['dash','破線']],{pre,upd}));
   if(!it.free&&it.pts.length===2){const i=document.createElement('div');i.className='muted';i.textContent='長さ：'+Math.round(dist(it.pts[0],it.pts[1]))+' mm（端の○をドラッグで調整）';b.appendChild(i);}}
@@ -659,18 +680,19 @@ $('#room-list').addEventListener('click',e=>{const el=e.target.closest('.ri');if
 $('#btn-addroom').onclick=async()=>{const name=await uiPrompt('部屋名','');if(name===null)return;const r=newRoom([],name);floor().items.push(r);curRoomId=r.id;touch();renderRooms();};
 
 /* ===================== 建具一覧 ===================== */
-function renderOps(){const t=$('#optable');const ops=allItems('opening');
- t.innerHTML='<thead><tr><th>記号</th><th>階</th><th>部屋</th><th>種類</th><th>W(mm)</th><th>H(mm)</th><th>床からの高さ</th><th>枠・材質</th><th>ガラス</th><th>備考</th><th></th></tr></thead>';
+const OP_COLS={sash:[['code','記号',64],['kind','種類'],['w','W(mm)',80],['h','H(mm)',80],['sill','床からの高さ',80],['frame','枠・材質',0,'dl-frame'],['glass','ガラス',0,'dl-glass'],['screen','網戸',0,'dl-screen'],['shutter','雨戸・シャッター',0,'dl-shutter'],['note','備考']],
+ door:[['code','記号',64],['kind','種類'],['w','W(mm)',80],['h','H(mm)',80],['frame','枠',0,'dl-dframe'],['finish','扉の仕上げ',0,'dl-dfin'],['hw','把手・金物',0,'dl-hw'],['note','備考']]};
+const opsOf=cat=>allItems('opening').filter(x=>catOf(x.it)===cat).sort((x,y)=>(x.it.code||'').localeCompare(y.it.code||'','ja',{numeric:true}));
+function renderOps(){['sash','door'].forEach(cat=>{const t=$('#optable-'+cat);const cols=OP_COLS[cat];const ops=opsOf(cat);
+ t.innerHTML='<thead><tr><th>'+[cols[0][1],'階','部屋',...cols.slice(1).map(c=>c[1])].join('</th><th>')+'</th><th></th></tr></thead>';
  const tb=document.createElement('tbody');t.appendChild(tb);
- if(!ops.length){tb.innerHTML='<tr><td colspan="11" class="muted" style="padding:14px">建具・サッシはまだありません。</td></tr>';return;}
- ops.sort((x,y)=>(x.it.code||'').localeCompare(y.it.code||'','ja',{numeric:true}));
+ if(!ops.length){tb.innerHTML=`<tr><td colspan="${cols.length+3}" class="muted" style="padding:14px">${CAT_NAME[cat]}はまだありません。</td></tr>`;return;}
  ops.forEach(({it,f})=>{const tr=document.createElement('tr');const td=el=>{const c=document.createElement('td');c.appendChild(el);tr.appendChild(c);return el;};
-  td(inp(it,'code')).style.width='64px';const fl=document.createElement('span');fl.textContent=f.name;td(fl);
-  td(selEl(it,'roomId',[['','（未設定）'],...f.items.filter(i=>i.type==='room').map(r=>[r.id,r.name||'(部屋名なし)'])]));
-  td(selEl(it,'kind',KIND_OPTS));td(inp(it,'w',{num:1})).style.width='80px';td(inp(it,'h',{num:1})).style.width='80px';td(inp(it,'sill',{num:1})).style.width='80px';
-  td(inp(it,'frame',{list:'dl-frame'}));td(inp(it,'glass',{list:'dl-glass'}));td(inp(it,'note'));
-  td(btn('削除',async()=>{if(!await uiConfirm(`${it.code} を削除しますか？`))return;f.items=f.items.filter(i=>i!==it);touch();renderOps();},'danger'));tb.appendChild(tr);});}
-$('#btn-addop').onclick=()=>{const k='引違い窓';floor().items.push({id:uid(),type:'opening',a:null,b:null,kind:k,code:nextCode(k),w:'',h:'',sill:'',frame:'',glass:'',note:'',roomId:''});touch();renderOps();};
+  cols.forEach(([k,lab,w,list],i)=>{const el=k==='kind'?td(selEl(it,'kind',kindOpts(it))):td(inp(it,k,{num:/^[whs]/.test(k)&&k!=='screen'&&k!=='shutter'&&k!=='hw',list}));if(w)el.style.width=w+'px';if(k==='kind')el.style.minWidth='150px';
+   if(i===0){const fl=document.createElement('span');fl.textContent=f.name;td(fl);td(selEl(it,'roomId',[['','（未設定）'],...f.items.filter(x=>x.type==='room').map(r=>[r.id,r.name||'(部屋名なし)'])])).style.minWidth='130px';}});
+  td(btn('削除',async()=>{if(!await uiConfirm(`${it.code} を削除しますか？`))return;f.items=f.items.filter(i=>i!==it);touch();renderOps();},'danger'));tb.appendChild(tr);});});}
+function addOpNoPlan(cat){const kind=cat==='sash'?'引違い窓':'片開き戸';floor().items.push({id:uid(),type:'opening',cat,a:null,b:null,kind,code:nextCode(cat),w:'',h:'',sill:'',frame:'',glass:'',screen:'',shutter:'',finish:'',hw:'',note:'',roomId:''});touch();renderOps();}
+$('#btn-addsash').onclick=()=>addOpNoPlan('sash');$('#btn-adddoor').onclick=()=>addOpNoPlan('door');
 
 /* ===================== 写真 ===================== */
 let pendingRoom=null;
@@ -766,8 +788,8 @@ async function buildPrint(){if(saveT)await flush();const pv=$('#printview'),el=$
   rooms.forEach(({it,f})=>{const parts=PARTS.filter(p=>{const s=it.spec&&it.spec[p];return s&&(s.base||s.fin||s.cond||s.note);});const rows=parts.length?parts:[null];
    rows.forEach((p,i)=>{const s=p?it.spec[p]:{};h+=`<tr>${i===0?`<td rowspan="${rows.length}">${esc(f.name)}</td><td rowspan="${rows.length}"><b>${esc(it.name)}</b><br>${esc(fmtArea(roomArea(it)))}${it.ch?'<br>CH '+esc(it.ch):''}</td>`:''}<td>${p?esc(p):'（未入力）'}</td><td>${esc(s.base)}</td><td>${esc(s.fin)}</td><td>${esc(s.cond)}</td><td>${esc(s.note)}</td></tr>`;});});
   h+='</table></section>';}
- const ops=allItems('opening');if(ops.length){ops.sort((x,y)=>(x.it.code||'').localeCompare(y.it.code||'','ja',{numeric:true}));
-  h+=`<section class="page"><h2>建具・サッシ表</h2><table class="pt"><tr><th>記号</th><th>階</th><th>部屋</th><th>種類</th><th>W</th><th>H</th><th>床からの高さ</th><th>枠・材質</th><th>ガラス</th><th>備考</th></tr>${ops.map(({it,f})=>{const r=it.roomId&&findRoom(it.roomId);return `<tr><td>${esc(it.code)}</td><td>${esc(f.name)}</td><td>${esc(r?r.it.name:'')}</td><td>${esc(it.kind)}</td><td>${esc(it.w)}</td><td>${esc(it.h)}</td><td>${esc(it.sill)}</td><td>${esc(it.frame)}</td><td>${esc(it.glass)}</td><td>${esc(it.note)}</td></tr>`;}).join('')}</table></section>`;}
+ ['sash','door'].forEach(cat=>{const ops=opsOf(cat);if(!ops.length)return;const cols=OP_COLS[cat];
+  h+=`<section class="page"><h2>${cat==='sash'?'サッシ表':'内部建具表'}</h2><table class="pt"><tr><th>${cols[0][1]}</th><th>階</th><th>部屋</th>${cols.slice(1).map(c=>`<th>${c[1]}</th>`).join('')}</tr>${ops.map(({it,f})=>{const r=it.roomId&&findRoom(it.roomId);return `<tr><td>${esc(it.code)}</td><td>${esc(f.name)}</td><td>${esc(r?r.it.name:'')}</td>${cols.slice(1).map(c=>`<td>${esc(it[c[0]])}</td>`).join('')}</tr>`;}).join('')}</table></section>`;});
  if(photos.length){const order=new Map(rooms.map((r,i)=>[r.it.id,i]));const list=[...photos].sort((a,b)=>(order.get(a.roomId)??999)-(order.get(b.roomId)??999)||a.created-b.created);
   for(let i=0;i<list.length;i+=2){let fig='';for(const ph of list.slice(i,i+2)){const src=(await composite(ph,1400)).toDataURL('image/jpeg',0.85);fig+=`<figure><img src="${src}"><figcaption><b>${esc(roomLabel(ph.roomId))}</b>　${esc(ph.caption)}</figcaption></figure>`;}
    h+=`<section class="page"><h2>現況写真 ${i/2+1}</h2><div class="ph2">${fig}</div></section>`;}}
@@ -785,7 +807,7 @@ function encodeDXF(str){const m=sjisMap();const NORM={'～':'〜','－':'−','�
  const out=[];for(const ch0 of str){const c=ch0.codePointAt(0);if(c<0x80){out.push(c);continue;}const ch=NORM[ch0]||ch0;const b=m.get(ch);if(b)out.push(...b);else out.push(0x3F);}
  return new Blob([new Uint8Array(out)],{type:'application/dxf'});}
 function buildDXF(){const o=[];const g=(c,v)=>{o.push(String(c),String(v));};const f=v=>String(Math.round(v*100)/100);
- const LAY=[['壁',7],['線',8],['部屋',5],['建具',4],['寸法',6],['文字',3]];
+ const LAY=[['壁',7],['線',8],['部屋',5],['サッシ',4],['建具',3],['寸法',6],['文字',2]];
  g(0,'SECTION');g(2,'HEADER');g(9,'$ACADVER');g(1,'AC1009');g(9,'$DWGCODEPAGE');g(3,'ANSI_932');g(9,'$INSUNITS');g(70,4);g(0,'ENDSEC');
  g(0,'SECTION');g(2,'TABLES');
  g(0,'TABLE');g(2,'LTYPE');g(70,2);g(0,'LTYPE');g(2,'CONTINUOUS');g(70,0);g(3,'Solid line');g(72,65);g(73,0);g(40,0);
@@ -806,13 +828,13 @@ function buildDXF(){const o=[];const g=(c,v)=>{o.push(String(c),String(v));};con
    if(it.type==='line'&&it.pts&&it.pts.length>1){const lay=it.style==='wall'?'壁':'線';for(let i=1;i<it.pts.length;i++)LINE(it.pts[i-1],it.pts[i],lay,it.style==='dash'?'DASHED':null);}
    else if(it.type==='room'&&it.pts&&it.pts.length>=3){for(let i=0;i<it.pts.length;i++)LINE(it.pts[i],it.pts[(i+1)%it.pts.length],'部屋');const c=centroid(it.pts);const a=roomArea(it);
     TEXT([c[0],c[1]-130],it.name||'',200,'部屋');TEXT([c[0],c[1]+160],`${a.toFixed(2)}㎡ ${(a/1.62).toFixed(1)}帖${it.ch?' CH'+it.ch:''}`,140,'部屋');}
-   else if(it.type==='opening'&&it.a&&it.b&&dist(it.a,it.b)>1){const {a,b,L:len,u,n}=opGeom(it);const t=50;const Q=(p,s)=>[p[0]+n[0]*s,p[1]+n[1]*s];
-    const bx=[Q(a,-t),Q(b,-t),Q(b,t),Q(a,t)];for(let i=0;i<4;i++)LINE(bx[i],bx[(i+1)%4],'建具');
+   else if(it.type==='opening'&&it.a&&it.b&&dist(it.a,it.b)>1){const {a,b,L:len,u,n}=opGeom(it);const t=50;const OL=catOf(it)==='sash'?'サッシ':'建具';const Q=(p,s)=>[p[0]+n[0]*s,p[1]+n[1]*s];
+    const bx=[Q(a,-t),Q(b,-t),Q(b,t),Q(a,t)];for(let i=0;i<4;i++)LINE(bx[i],bx[(i+1)%4],OL);
     const side=it.flip?-1:1;const m=[n[0]*side,n[1]*side];
-    const leaf=(h,e)=>{const r=dist(h,e);const le=[h[0]+m[0]*r,h[1]+m[1]*r];LINE(h,le,'建具');const A1=dang([e[0]-h[0],e[1]-h[1]]),A2=dang(m);const d=(A2-A1+360)%360;if(Math.abs(d-90)<1)ARC(h,r,A1,A2,'建具');else ARC(h,r,A2,A1,'建具');};
+    const leaf=(h,e)=>{const r=dist(h,e);const le=[h[0]+m[0]*r,h[1]+m[1]*r];LINE(h,le,OL);const A1=dang([e[0]-h[0],e[1]-h[1]]),A2=dang(m);const d=(A2-A1+360)%360;if(Math.abs(d-90)<1)ARC(h,r,A1,A2,OL);else ARC(h,r,A2,A1,OL);};
     if(SWING.includes(it.kind)){if(it.kind==='両開き戸'||it.kind==='親子ドア'){const r=it.kind==='親子ドア'?0.65:0.5;const mid=[a[0]+u[0]*len*r,a[1]+u[1]*len*r];leaf(a,mid);leaf(b,mid);}else leaf(it.hinge?b:a,it.hinge?a:b);}
-    else if(it.kind!=='開口のみ')LINE(a,b,'建具');
-    const md=[(a[0]+b[0])/2,(a[1]+b[1])/2];TEXT(Q(md,-side*(t+190)),`${it.code||''} ${it.w||'?'}×${it.h||'?'}`,130,'建具',rotOf(u));}
+    else if(it.kind!=='開口のみ')LINE(a,b,OL);
+    const md=[(a[0]+b[0])/2,(a[1]+b[1])/2];TEXT(Q(md,-side*(t+190)),`${it.code||''} ${it.w||'?'}×${it.h||'?'}`,130,OL,rotOf(u));}
    else if(it.type==='dim'&&it.a&&it.b&&dist(it.a,it.b)>1){const {a,b,L:len,u,n}=opGeom(it);const off=Number(it.off)||0;const sg=off>=0?1:-1;const A=[a[0]+n[0]*off,a[1]+n[1]*off],B=[b[0]+n[0]*off,b[1]+n[1]*off];
     const ex=v=>[v[0]+n[0]*sg*100,v[1]+n[1]*sg*100];LINE(a,ex(A),'寸法');LINE(b,ex(B),'寸法');LINE(A,B,'寸法');const tv=[(u[0]+n[0])*50,(u[1]+n[1])*50];
     LINE([A[0]-tv[0],A[1]-tv[1]],[A[0]+tv[0],A[1]+tv[1]],'寸法');LINE([B[0]-tv[0],B[1]-tv[1]],[B[0]+tv[0],B[1]+tv[1]],'寸法');
@@ -828,8 +850,8 @@ function csvLine(a){return a.map(v=>{const s=String(v??'');return /[",\n\r]/.tes
 $('#btn-csv').onclick=()=>{const L=[];L.push(csvLine(['現場名',P.name]),csvLine(['住所',P.address]),csvLine(['施主名',P.client]),csvLine(['調査日',P.date]),csvLine(['調査者',P.surveyor]),csvLine(['構造',P.bldg]),csvLine(['築年数',P.age]),csvLine(['備考',P.memo]),'');
  L.push('【部屋別 現況仕様】',csvLine(['階','部屋名','面積(㎡)','帖数','天井高(mm)','部位','下地','仕上げ材','状態','備考','部屋備考']));
  allItems('room').forEach(({it,f})=>{const a=roomArea(it);PARTS.forEach((p,i)=>{const s=(it.spec&&it.spec[p])||{};L.push(csvLine([f.name,it.name,a==null?'':a.toFixed(2),a==null?'':(a/1.62).toFixed(1),it.ch,p,s.base,s.fin,s.cond,s.note,i===0?it.note:'']));});});
- L.push('','【建具・サッシ表】',csvLine(['記号','階','部屋','種類','W(mm)','H(mm)','床からの高さ(mm)','枠・材質','ガラス','備考']));
- allItems('opening').sort((x,y)=>(x.it.code||'').localeCompare(y.it.code||'','ja',{numeric:true})).forEach(({it,f})=>{const r=it.roomId&&findRoom(it.roomId);L.push(csvLine([it.code,f.name,r?r.it.name:'',it.kind,it.w,it.h,it.sill,it.frame,it.glass,it.note]));});
+ ['sash','door'].forEach(cat=>{const cols=OP_COLS[cat];L.push('',cat==='sash'?'【サッシ表】':'【内部建具表】',csvLine([cols[0][1],'階','部屋',...cols.slice(1).map(c=>c[1])]));
+  opsOf(cat).forEach(({it,f})=>{const r=it.roomId&&findRoom(it.roomId);L.push(csvLine([it.code,f.name,r?r.it.name:'',...cols.slice(1).map(c=>it[c[0]])]));});});
  download(`${fname(P.name)}_現地調査.csv`,new Blob(['\uFEFF'+L.join('\r\n')],{type:'text/csv'}));};
 
 /* ===================== バックアップ ===================== */
@@ -846,7 +868,7 @@ $('#in-json').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
 
 /* ===================== 初期化 ===================== */
 (function initLists(){let h='';const dl=(id,arr)=>h+=`<datalist id="${id}">${arr.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
- dl('dl-rooms',ROOM_NAMES);dl('dl-cond',COND);dl('dl-frame',FRAMES);dl('dl-glass',GLASS);dl('dl-bldg',['木造在来','木造2×4','軽量鉄骨','重量鉄骨','RC','マンション(RC)']);
+ dl('dl-rooms',ROOM_NAMES);dl('dl-cond',COND);dl('dl-frame',FRAMES);dl('dl-glass',GLASS);dl('dl-screen',SCREENS);dl('dl-shutter',SHUTTERS);dl('dl-dframe',DFRAMES);dl('dl-dfin',DFINS);dl('dl-hw',HWS);dl('dl-bldg',['木造在来','木造2×4','軽量鉄骨','重量鉄骨','RC','マンション(RC)']);
  PARTS.forEach((p,i)=>{dl(`dl-p${i}-b`,MAT[p].base);dl(`dl-p${i}-f`,MAT[p].fin);});$('#lists').innerHTML=h;})();
 (async()=>{try{if(!window.indexedDB)throw new Error('IndexedDB非対応');await Promise.race([db.open(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('応答なし')),4000))]);}catch(e){memDB();const b=document.createElement('div');b.id='banner';b.textContent='⚠ この開き方ではデータを保存できません（閉じると消えます）。SafariやChromeなどのブラウザで開いてください。';document.body.insertBefore(b,$('main'));}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
