@@ -1080,12 +1080,13 @@ const ESYM={
  sl:['住宅機器','エアコンスリーブ',EG,1,'',100,()=>[...arrowDn(330),PP([[-95,-40],[95,-40],[95,15],[48,15],[48,60],[-48,60],[-48,15],[-95,15]],{w:1.8,bg:WB})]],
  vf:['住宅機器','換気扇',EG,1,'',100,()=>[...arrowDn(420),...lobes(85),PP([[-60,95],[60,95],[110,150],[95,175],[-95,175],[-110,150]],{fill:1})]],
  v2:['住宅機器','24時間換気',EG,1,'',100,()=>[...arrowDn(330),...lobes(100)]],
+ ki:['住宅機器','給気口',EG,1,'',100,()=>[PR(-100,-100,200,200,{w:1.8,bg:WB}),PC([0,0],100,{w:1.8}),...arrowDn(330)]],
  wh:['住宅機器','電気メーター',EG,1,'',100,()=>[PR(-130,-90,260,180,{w:1.8,bg:WB}),PX([0,4],'Wh',130)]],
  fh:['警報器','火災警報器（熱）',EG,0,'',110,()=>[PC([0,0],110,{w:1.8,bg:WB}),PX([0,4],'熱',135)]],
  fs:['警報器','火災警報器（煙）',EG,0,'',110,()=>[PC([0,0],110,{w:1.8,bg:WB}),PX([0,4],'煙',135)]]
 };
 const esDef=id=>{const [cat,name,col,wall,h,r,fn]=ESYM[id]||ESYM.o2;return {cat,name,col,wall,h,r,fn};};
-const E_OUT=['sl','vf','v2'];
+const E_OUT=['sl','vf','v2','ki'];
 const elecOf=f=>f.elec||(f.elec=[]);
 const layerItems=()=>ui.layer==='elec'?elecOf(floor()):floor().items;
 const curTool=()=>ui.layer==='elec'?({select:'select',erase:'erase',text:'text',wire:'ewire',sym:'esym'}[ui.etool]||'esym'):ui.tool;
@@ -1094,7 +1095,9 @@ function elecSnap(id,p){const d=esDef(id),items=floor().items;
  if(d.wall){let best=null;const tryL=(a,b,h)=>{const L=dist(a,b);if(L<1)return;const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];const s=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1];const o=(p[0]-a[0])*n[0]+(p[1]-a[1])*n[1];if(s<-h||s>L+h)return;const q=Math.abs(o)-h*0.02;if(q<500&&(!best||q<best.q))best={q,a,u,n:o<0?[-n[0],-n[1]]:n,s,h};};
   items.forEach(w=>{if(w.type==='wall'&&w.pts&&w.pts.length===2)tryL(w.pts[0],w.pts[1],(Number(w.t)||130)/2);});
   if(!best)items.forEach(r=>{if(r.type==='room'&&r.pts&&r.pts.length>=3)r.pts.forEach((a,i)=>tryL(a,r.pts[(i+1)%r.pts.length],0));});
-  if(best){const s=Math.round(best.s/10)*10,o=best.h+d.r;return {p:[best.a[0]+best.u[0]*s+best.n[0]*o,best.a[1]+best.u[1]*s+best.n[1]*o].map(v=>Math.round(v*10)/10),rot:Math.round(Math.atan2(best.n[0],-best.n[1])*180/Math.PI)};}
+  if(best){const s=Math.round(best.s/10)*10,o=best.h+d.r;
+   /* 給気口は屋外側に置き、矢印を室内に向ける */
+   if(id==='ki'){const inR=g=>{const q=[best.a[0]+best.u[0]*s+best.n[0]*o*g,best.a[1]+best.u[1]*s+best.n[1]*o*g];return items.some(r=>r.type==='room'&&r.pts&&r.pts.length>=3&&pip(q,r.pts));};if(inR(1)&&!inR(-1))best.n=[-best.n[0],-best.n[1]];}return {p:[best.a[0]+best.u[0]*s+best.n[0]*o,best.a[1]+best.u[1]*s+best.n[1]*o].map(v=>Math.round(v*10)/10),rot:Math.round(Math.atan2(best.n[0],-best.n[1])*180/Math.PI)};}
   return {p:p.map(Math.round),rot:null};}
  for(const r of items)if(r.type==='room'&&r.pts&&r.pts.length>=3){const c=centroid(r.pts);if(dist(c,p)<250)return {p:c.map(Math.round),rot:null};}
  const g=(P.settings.grid||0)/2;return {p:ui.snap&&g?p.map(v=>Math.round(v/g)*g):p.map(Math.round),rot:null};}
@@ -1195,8 +1198,8 @@ function elevPrims(f,r,F){const o=[],warn=[],items=f.items;const chN=num(r.ch),C
  ops.forEach(q=>{const door=catOf(q.it)==='door';const S={col:door?C_DR:C_OP,lay:door?'展開_建具':'展開_サッシ',w:1.2};o.push(...openElev(q.it,q.x,q.w,q.s,q.h,q.fl,S));
   [`${q.it.code||''}`,`${Math.round(q.w)}×${q.miss.includes('H')?'?':q.h}`,q.s>0?(q.miss.includes('床からの高さ')?'FL+?':`FL+${q.s}`):''].filter(Boolean).forEach((t,i)=>o.push(PX([q.x+q.w/2,-(q.s+q.h)+q.h*.32+i*105],t,85,S)));});
  /* 電気：この面の壁に付いた器具 */
- elecOf(f).forEach(s=>{if(s.type!=='es')return;const d=esDef(s.sym);if(!d.wall)return;const y=parseFloat(s.h);if(!isFinite(y))return;const q=(s.p[0]-F.a[0])*inn[0]+(s.p[1]-F.a[1])*inn[1];if(q<0||q>d.r+130||!pip(s.p,r.pts))return;const a=(s.rot||0)*Math.PI/180;if(Math.sin(a)*inn[0]-Math.cos(a)*inn[1]<0.9)return;const x=sx(s.p);if(x<0||x>W)return;
-  const ps=E_OUT.includes(s.sym)?[...lobes(85)]:d.fn();o.push(...primsMove(ps,[x,-y],0,.62).map(p=>({col:d.col,...p,lay:'電気_'+d.cat})),PX([x,-y+115],`H${s.h}`,70,{col:d.col,lay:'電気_'+d.cat}));});
+ elecOf(f).forEach(s=>{if(s.type!=='es')return;const d=esDef(s.sym);if(!d.wall)return;const y=parseFloat(s.h);if(!isFinite(y))return;const q=(s.p[0]-F.a[0])*inn[0]+(s.p[1]-F.a[1])*inn[1];const a=(s.rot||0)*Math.PI/180,dr=Math.sin(a)*inn[0]-Math.cos(a)*inn[1];if(s.sym==='ki'&&q<0){if(q<-(d.r+130)||dr>-0.9)return;}else if(q<0||q>d.r+130||!pip(s.p,r.pts)||dr<0.9)return;const x=sx(s.p);if(x<0||x>W)return;
+  const ps=s.sym==='ki'?d.fn().slice(0,2):E_OUT.includes(s.sym)?[...lobes(85)]:d.fn();o.push(...primsMove(ps,[x,-y],0,.62).map(p=>({col:d.col,...p,lay:'電気_'+d.cat})),PX([x,-y+115],`H${s.h}`,70,{col:d.col,lay:'電気_'+d.cat}));});
  /* 寸法 */
  const cuts=[0,W];ops.forEach(q=>cuts.push(Math.max(0,q.x),Math.min(W,q.x+q.w)));const cs=[...new Set(cuts.map(Math.round))].sort((a,b)=>a-b);if(cs.length>2)for(let i=1;i<cs.length;i++)if(cs[i]-cs[i-1]>=20)o.push(...dimPrims([cs[i-1],230],[cs[i],230]));
  o.push(...dimPrims([0,430],[W,430]),...dimPrims([-230,0],[-230,-CH],{s:'CH '+CH+(chN?'':'（仮）')}));
