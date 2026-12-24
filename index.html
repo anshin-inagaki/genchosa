@@ -1259,6 +1259,13 @@ function elevPrims(f,r,F){elevCarry(r,F.key);const o=[],warn=[],items=f.items;co
  /* 電気：この面の壁に付いた器具 */
  elecOf(f).forEach(s=>{if(s.type!=='es')return;const d=esDef(s.sym);if(!d.wall)return;const y=parseFloat(s.h);if(!isFinite(y))return;const q=(s.p[0]-F.a[0])*inn[0]+(s.p[1]-F.a[1])*inn[1];const a=(s.rot||0)*Math.PI/180,dr=Math.sin(a)*inn[0]-Math.cos(a)*inn[1];if(s.sym==='ki'&&q<0){if(q<-(d.r+130)||dr>-0.9)return;}else if(q<0||q>d.r+130||!pip(s.p,r.pts)||dr<0.9)return;const x=sx(s.p);if(x<0||x>W)return;
   const ps=s.sym==='ki'?d.fn().slice(0,2):E_OUT.includes(s.sym)?[...lobes(85)]:d.fn();o.push(...primsMove(ps,[x,-y],0,.62).map(p=>({col:d.col,...p,lay:'電気_'+d.cat})),PX([x,-y+115],`H${s.h}`,70,{col:d.col,lay:'電気_'+d.cat}));});
+ /* 部屋の途中に立てた腰壁。面に接するものは断面を塗り、離れているものは輪郭と面からの距離 */
+ const edg=edgesOf(r.pts);items.forEach(w=>{if(w.type!=='wall'||!isLow(w)||!w.pts||w.pts.length<2||dist(w.pts[0],w.pts[1])<1)return;const J=wInfo(w),m=[(J.a[0]+J.b[0])/2,(J.a[1]+J.b[1])/2];if(!pip(m,r.pts)||edg.some(e=>segDist(m,e[0],e[1])<J.h+40&&onLine(e[0],e[1],J.a,J.b,J.h+40)))return;
+  const Q=v=>(v[0]-F.a[0])*inn[0]+(v[1]-F.a[1])*inn[1];const cs=w.pts.flatMap(p=>[1,-1].map(k=>[p[0]+J.n[0]*J.h*k,p[1]+J.n[1]*J.h*k]));const xs=cs.map(sx),a=Math.max(0,Math.min(...xs)),b=Math.min(W,Math.max(...xs));if(b-a<5)return;
+  const gap=Math.round(Math.min(...cs.map(Q))-ownH),h=Math.min(lowH(w),CH),on=gap<=60,flat=par(J.u);const S={col:on?C_TX:'#5b7083',lay:'展開_腰壁',w:on?2:1.6};
+  o.push(PR(a,-h,b-a,h,{...S,...(on?{bg:'#e3e8ee'}:{})}),PR(a-(flat?0:15),-h-30,b-a+(flat?0:30),30,{...S,w:1.2,bg:'#fff'}),PX([(a+b)/2,-h-90],`腰壁 H${h}${w.cap?'・笠木 '+w.cap:''}`,80,S));
+  if(!on)o.push(PX([(a+b)/2,flat?-h+90:-h-185],`面から${gap}手前`,70,S));
+  if(flat){const x=(w.faces||[])[(-J.u[1]*inn[0]+J.u[0]*inn[1])>0?0:1]||{};const k=x.ko?Math.min(num(x.koH)||900,h):0;if(k)o.push(PL([a,-k],[b,-k],{...S,col:'#8a5a2b'}),PX([(a+b)/2,-k+75],`${x.fin2||'腰パネル'} H${k}`,70,{col:'#8a5a2b',lay:'展開_腰壁'}));const t=[x.base,x.fin].filter(Boolean).join('＋');if(t)fins.push(`途中の腰壁：${t}`);}});
  /* 寸法 */
  const cuts=[0,W];ops.forEach(q=>cuts.push(Math.max(0,q.x),Math.min(W,q.x+q.w)));const cs=[...new Set(cuts.map(Math.round))].sort((a,b)=>a-b);if(cs.length>2)for(let i=1;i<cs.length;i++)if(cs[i]-cs[i-1]>=20)o.push(...dimPrims([cs[i-1],230],[cs[i],230]));
  o.push(...dimPrims([0,430],[W,430]),...dimPrims([-230,0],[-230,-CH],{s:'CH '+CH+(chN?'':'（仮）')}));
