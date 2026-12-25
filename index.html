@@ -514,7 +514,7 @@ function leafSVG(h,o,m,k){const r=dist(h,o);const le=[h[0]+m[0]*r,h[1]+m[1]*r];c
 function opGeom(it){const a=it.a,b=it.b,L=dist(a,b);const u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]];return {a,b,L,u,n};}
 function itemsSVG(items,o){
  const k=o.k,sel=o.sel;const ts=s=>` font-size="${s}" stroke-width="${s*0.25}"`;
- let R='',RT='',FX_='',L='',T='',W1='',W2='',W3='';
+ let R='',RT='',FX_='',L='',T='',W1='',W2='',W3='',CO='';/* 柱は建具の白抜きで欠けないよう後から描く */
  [...items].sort((a,b)=>(a.type==='wall'&&isLow(a)?0:1)-(b.type==='wall'&&isLow(b)?0:1)).forEach(it=>{if(it.type!=='wall'||!it.pts||it.pts.length<2||dist(it.pts[0],it.pts[1])<1)return;const t=Number(it.t)||130;const sc=sel===it.id?' sel':'';const [a,b]=it.pts;const d=`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`;
   W1+=`<path class="wo${isLow(it)?' lo':''}${sc}" d="${d}" stroke-width="${t+2.8/k}"/>`;W2+=`<g class="wl${sc}" data-id="${it.id}"><path class="hit" d="${d}" stroke-width="${Math.max(t,22/k)}"/><path class="wf${isLow(it)?' lo':it.kind==='真壁'?' sk':''}" d="${d}" stroke-width="${t}"/></g>`;if(isLow(it)&&!o.wallNo){const L2=dist(a,b),u=[(b[0]-a[0])/L2,(b[1]-a[1])/L2];if(L2>=300)W3+=`<text class="wn" transform="translate(${(a[0]+b[0])/2} ${(a[1]+b[1])/2}) rotate(${textAng(u)})" font-size="100" stroke-width="14">腰壁H${lowH(it)}</text>`;}});
  if(o.wallNo){let no=0;items.forEach(it=>{if(it.type!=='wall'||!it.pts||it.pts.length<2)return;no++;const [a,b]=it.pts;const L2=dist(a,b);if(L2<300)return;const u=[(b[0]-a[0])/L2,(b[1]-a[1])/L2];W2+=`<text class="wn" transform="translate(${(a[0]+b[0])/2} ${(a[1]+b[1])/2}) rotate(${textAng(u)})" font-size="80" stroke-width="0">壁${no}${isLow(it)?' 腰壁H'+lowH(it):''}</text>`;});}
@@ -551,14 +551,14 @@ function itemsSVG(items,o){
    `<line x1="${A[0]-tv[0]}" y1="${A[1]-tv[1]}" x2="${A[0]+tv[0]}" y2="${A[1]+tv[1]}" stroke-width="${1.8/k}"/><line x1="${B[0]-tv[0]}" y1="${B[1]-tv[1]}" x2="${B[0]+tv[0]}" y2="${B[1]+tv[1]}" stroke-width="${1.8/k}"/>`+
    `<text transform="translate(${tp[0]} ${tp[1]}) rotate(${textAng(u)})"${ts(140)}>${esc(it.text||Math.round(len))}</text></g>`;}
   else if(it.type==='col'){const z=Math.max((Number(it.size)||105)/2,6/k),[x,y]=it.p;const sw=` stroke-width="${1.3/k}"`;const solid=it.kind==='通し柱';
-   if(it.kind==='化粧柱'){const f=' style="fill:#f3dcb8"';L+=`<g class="col${sc}" data-id="${it.id}"><circle cx="${x}" cy="${y}" r="${Math.max(16/k,z*1.8)}" fill="transparent" style="stroke:none"/>`+(it.shape==='丸'?`<circle cx="${x}" cy="${y}" r="${z}"${sw}${f}/>`:`<rect x="${x-z}" y="${y-z}" width="${2*z}" height="${2*z}"${sw}${f}/>`)+`<circle cx="${x}" cy="${y}" r="${z*.5}"${sw}/></g>`;continue;}
-   L+=`<g class="col${sc}" data-id="${it.id}"><circle cx="${x}" cy="${y}" r="${Math.max(16/k,z*1.8)}" fill="transparent" stroke="none" style="stroke:none"/>`+(solid?`<circle cx="${x}" cy="${y}" r="${z*1.75}"${sw}/>`:'')+
+   if(it.kind==='化粧柱'){const f=' style="fill:#f3dcb8"';CO+=`<g class="col${sc}" data-id="${it.id}"><circle cx="${x}" cy="${y}" r="${Math.max(16/k,z*1.8)}" fill="transparent" style="stroke:none"/>`+(it.shape==='丸'?`<circle cx="${x}" cy="${y}" r="${z}"${sw}${f}/>`:`<rect x="${x-z}" y="${y-z}" width="${2*z}" height="${2*z}"${sw}${f}/>`)+`<circle cx="${x}" cy="${y}" r="${z*.5}"${sw}/></g>`;continue;}
+   CO+=`<g class="col${sc}" data-id="${it.id}"><circle cx="${x}" cy="${y}" r="${Math.max(16/k,z*1.8)}" fill="transparent" stroke="none" style="stroke:none"/>`+(solid?`<circle cx="${x}" cy="${y}" r="${z*1.75}"${sw}/>`:'')+
    `<rect class="${solid?'cf':'co'}" x="${x-z}" y="${y-z}" width="${2*z}" height="${2*z}"${sw}/>`+(solid?'':`<line x1="${x-z}" y1="${y-z}" x2="${x+z}" y2="${y+z}"${sw}/><line x1="${x-z}" y1="${y+z}" x2="${x+z}" y2="${y-z}"${sw}/>`)+'</g>';}
   else if(it.type==='text'){const s=Number(it.size)||200;T+=`<g class="tx${sc}" data-id="${it.id}"><text x="${it.p[0]}" y="${it.p[1]}"${ts(s)}>${esc(it.text)}</text></g>`;}
  }
  let H='';
  if(o.handles&&sel){const it=items.find(i=>i.id===sel);if(it&&!(it.type==='line'&&it.free)){if(it.type==='room')it.pts.forEach((v,i)=>{const n=it.pts[(i+1)%it.pts.length];if(dist(v,n)*k<56)return;const m=[(v[0]+n[0])/2,(v[1]+n[1])/2],z=9/k,y=5/k;H+=`<g data-h="${it.id}:m${i}"><circle cx="${m[0]}" cy="${m[1]}" r="${15/k}" fill="transparent"/><circle cx="${m[0]}" cy="${m[1]}" r="${z}" fill="#ff8f00"/><path d="M${m[0]-y} ${m[1]}h${2*y}M${m[0]} ${m[1]-y}v${2*y}" stroke="#fff" stroke-width="${2/k}"/></g>`;});vtx(it).forEach((v,i)=>{H+=`<circle class="hd" data-h="${it.id}:${i}" cx="${v[0]}" cy="${v[1]}" r="${11/k}" stroke-width="${2.5/k}"/>`;});}}
- return R+FX_+RT+W1+W2+W3+L+T+H;
+ return R+FX_+RT+W1+W2+W3+L+CO+T+H;
 }
 function gridSVG(g,x0,y0,x1,y1,k){if(!g)return '';const maj=g===303?3:2;const px=g*k;let h='';const minor=px>=7;
  const i0=Math.floor(x0/g),i1=Math.ceil(x1/g),j0=Math.floor(y0/g),j1=Math.ceil(y1/g);if((i1-i0)+(j1-j0)>1500)return '';
